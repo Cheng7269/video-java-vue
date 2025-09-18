@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper     PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+
+<mapper namespace="com.ujiuye.dao.IMoviePlayCountMapper">
+
+    <resultMap type="com.ujiuye.domain.MoviePlayCount" id="playConuntMap">
+        <id property="id" column="id" />
+        <result property="movieid" column="movie_id" />
+        <result property="moviename" column="movie_name" />
+        <result property="playdate" column="play_date" />
+    </resultMap>
+
+    <select id="countAll" resultMap="playConuntMap">
+        select
+            a1.id,a1.movie_id,a2.name movie_name, date_format(a1.play_date,'%Y-%m-%d') play_date
+        from
+            movie_play_count a1
+        left join movie a2 on a1.movie_id = a2.id;
+    </select>
+
+
+
+
+</mapper>

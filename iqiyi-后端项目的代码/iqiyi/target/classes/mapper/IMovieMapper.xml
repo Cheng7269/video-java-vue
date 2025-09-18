@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper     PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ujiuye.dao.IMovieMapper">
+
+    <resultMap type="com.ujiuye.domain.Movie" id="movieMap">
+        <id property="id" column="id" />
+        <result property="name" column="name" />
+        <result property="director" column="director" />
+        <result property="time_length" column="time_length" />
+        <result property="pub_date" column="pub_date" />
+        <result property="description" column="description" />
+        <result property="rating" column="rating" />
+        <result property="pic" column="pic" />
+        <result property="linkurl" column="link_url" />
+
+        <collection  property="cateList"  ofType="com.ujiuye.domain.Category">
+            <id property="id" column="cid" />
+            <result property="catname" column="catname" />
+        </collection>
+
+        <collection  property="actors"  ofType="com.ujiuye.domain.Actor">
+            <id property="id" column="aid" />
+            <result property="name" column="aname" />
+            <result property="birthday" column="abirthday" />
+            <result property="sex" column="asex" />
+            <result property="description" column="adescription" />
+            <result property="pic" column="apic" />
+        </collection>
+    </resultMap>
+
+    <select id="findAll" resultMap="movieMap">
+        select
+            m.*,
+            a.id aid,a.name aname,a.birthday abirthday,a.sex
+            asex,a.description adescription, a.pic apic,
+            c.id cid, c.catname catname
+        from
+            movie m
+        left join
+            movie_actor ma
+        on
+            m.id=ma.movieid
+        left join
+            actor a
+        on
+            ma.actorid=a.id
+        left join
+            movie_category mc
+        on
+            m.id=mc.movieid
+        left join
+            category c
+        on mc.categoryid=c.id
+    </select>
+
+    <select id="findById" resultMap="movieMap">
+        select
+            m.*,
+            a.id aid,a.name aname,a.birthday abirthday,a.sex
+            asex,a.description adescription, a.pic apic,
+            c.id cid, c.catname catname
+        from
+            movie m
+        left join
+            movie_actor ma
+        on
+            m.id=ma.movieid
+        left join
+            actor a
+        on
+            ma.actorid=a.id
+        left join
+            movie_category mc
+        on
+            m.id=mc.movieid
+        left join
+            category c
+        on mc.categoryid=c.id
+        where m.id = #{id}
+    </select>
+
+    <insert id="save" parameterType="Movie">
+        insert into movie (name, pic, description, pub_date, time_length, director)
+        values (#{name},#{pic}, #{description}, #{pub_date},
+        #{time_length}, #{director})
+        <selectKey resultType="Integer" order="AFTER" keyProperty="id">
+            SELECT LAST_INSERT_ID() AS id
+        </selectKey>
+    </insert>
+
+    <insert id="insertMovieAndCategory" parameterType="MovieAndCategory">
+        insert into movie_category (movieid, categoryid) values (#{movieid}, #{categoryid})
+    </insert>
+
+    <!--删除电影与类型的中间表中的记录-->
+    <delete id="deleteMovieAndcategories" >
+        delete from movie_category where movieid=#{id}
+    </delete>
+
+    <!--删除电影与演员的中间表中的记录-->
+    <delete id="deleteMovieAndActors" >
+        delete from movie_actor where movieid = #{id}
+    </delete>
+
+    <!--删除电影中的记录-->
+    <delete id="deleteById" >
+        delete from movie where id = #{id}
+    </delete>
+
+    <!--修改电影-->
+    <update id="update" parameterType="Movie">
+
+        update movie
+            set name=#{name}, pic=#{pic},description=#{description},pub_date=#{pub_date},
+                time_length=#{time_length},director=#{director}
+        where id = #{id}
+
+    </update>
+
+    <select id="findTop3ByCates" resultMap="movieMap">
+        select
+        m.*,
+        a.id aid,a.name aname,a.birthday abirthday,a.sex
+        asex,a.description adescription, a.pic apic,
+        c.id cid, c.catname catname
+        from
+        movie m
+        left join
+        movie_actor ma
+        on
+        m.id=ma.movieid
+        left join
+        actor a
+        on
+        ma.actorid=a.id
+        left join
+        movie_category mc
+        on
+        m.id=mc.movieid
+        left join
+        category c
+        on mc.categoryid=c.id
+        where m.id != #{id} and m.id in (
+            select mcate.movieid from movie_category mcate
+						where mcate.movieid != #{id} and mcate.categoryid in (
+                select mcc.id from movie mm
+                left join movie_category mcc on mcc.movieid = mm.id
+                where mm.id = #{id}
+            )
+        )
+        order by m.pub_date desc
+		LIMIT 0, 3
+    </select>
+
+    <select id="findTop3ByActors" resultMap="movieMap">
+        select
+        m.*,
+        a.id aid,a.name aname,a.birthday abirthday,a.sex
+        asex,a.description adescription, a.pic apic,
+        c.id cid, c.catname catname
+        from
+        movie m
+        left join
+        movie_actor ma
+        on
+        m.id=ma.movieid
+        left join
+        actor a
+        on
+        ma.actorid=a.id
+        left join
+        movie_category mc
+        on
+        m.id=mc.movieid
+        left join
+        category c
+        on mc.categoryid=c.id
+        where m.id != #{id} and  m.id in (
+            select mac.movieid from movie_actor mac
+            where mac.movieid != #{id} and mac.actorid in (
+            # 查询这个电影的所有演员的id
+            select acc.id from actor acc
+            left join movie_actor macc on macc.actorid = acc.id
+            where macc.movieid = #{id}
+            )
+        )
+        order by m.pub_date desc
+        LIMIT 0, 3
+    </select>
+
+
+</mapper>
